@@ -1,4 +1,4 @@
-# 🌐 VanDox WiFi Messenger (`VanDox`)
+# 🌐 VanDox WiFi Messenger 
 
 **A Private, SIM-Free, Offline-First Global Wi-Fi Voice Bridge Powered by Hybrid AI**  
 *Built for the **#BuildHybridAI 2026 Hackathon***
