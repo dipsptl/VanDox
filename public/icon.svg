@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="32" y1="32" x2="480" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0A898B"/>
+      <stop offset="52%" stop-color="#077CA2"/>
+      <stop offset="100%" stop-color="#0465AD"/>
+    </linearGradient>
+    <linearGradient id="rimGrad" x1="256" y1="16" x2="256" y2="496" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6EE7E7" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#033B66" stop-opacity="0.55"/>
+    </linearGradient>
+    <radialGradient id="orbGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFBEB" stop-opacity="1"/>
+      <stop offset="28%" stop-color="#FDE047" stop-opacity="0.98"/>
+      <stop offset="60%" stop-color="#FACC15" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#FACC15" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="vGrad" x1="256" y1="274" x2="256" y2="438" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D9FAFB"/>
+    </linearGradient>
+    <filter id="softGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Full-bleed teal-to-ocean-blue rounded tile -->
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bgGrad)"/>
+  <rect x="22" y="22" width="468" height="468" rx="106" stroke="url(#rimGrad)" stroke-width="10"/>
+
+  <!-- Top Outer Cyan-White Wi-Fi Arc -->
+  <path
+    d="M 106 164 A 196 196 0 0 1 406 164"
+    stroke="#D6FBFF"
+    stroke-width="32"
+    stroke-linecap="round"
+    fill="none"
+    filter="url(#softGlow)"
+  />
+
+  <!-- Inner Crisp White Wi-Fi Arc -->
+  <path
+    d="M 158 214 A 126 126 0 0 1 354 214"
+    stroke="#FFFFFF"
+    stroke-width="30"
+    stroke-linecap="round"
+    fill="none"
+    filter="url(#softGlow)"
+  />
+
+  <!-- Center Warm Golden-Yellow Glowing Orb -->
+  <circle cx="256" cy="264" r="68" fill="url(#orbGlow)"/>
+  <circle cx="256" cy="264" r="30" fill="#FDE047"/>
+  <circle cx="247" cy="255" r="10" fill="#FFFBEB"/>
+
+  <!-- Bold White-Cyan V Chevron -->
+  <path
+    d="M 118 286 L 256 422 L 394 286"
+    stroke="url(#vGrad)"
+    stroke-width="50"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    fill="none"
+    filter="url(#softGlow)"
+  />
+</svg>

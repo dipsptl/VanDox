@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body {
+    font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: #f7f9e3;
+    color: #0f172a;
+    overflow-x: clip;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(34, 96, 85, 0.28) transparent;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+
+  html::-webkit-scrollbar-track,
+  body::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  html::-webkit-scrollbar-thumb,
+  body::-webkit-scrollbar-thumb {
+    background: rgba(34, 96, 85, 0.28);
+    border-radius: 9999px;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: "Plus Jakarta Sans", "DM Sans", sans-serif;
+  }
+
+  .font-mono-code {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes voiceWave {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-voice-bar {
+  animation: voiceWave 0.65s ease-in-out infinite;
+  transform-origin: center;
+}
+
+/* Warm Ivory Earth-Matched Backdrop & Frosted Card Surfaces */
+.vandox-hero-bg {
+  background-color: #f7f9e3;
+}
+
+.vandox-card {
+  background: rgba(252, 253, 249, 0.88);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(203, 218, 208, 0.9);
+  box-shadow:
+    0 22px 48px -20px rgba(24, 54, 48, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.vandox-teal-btn {
+  background: linear-gradient(180deg, #2d7a6c 0%, #226055 100%);
+  border: 1px solid rgba(25, 79, 69, 0.25);
+  box-shadow:
+    0 10px 22px -10px rgba(34, 96, 85, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.vandox-teal-btn:hover {
+  background: linear-gradient(180deg, #276e61 0%, #1d544a 100%);
+}
+
+.vandox-gold-btn {
+  background: linear-gradient(180deg, #f5c316 0%, #e4ac06 100%);
+  border: 1px solid rgba(180, 130, 6, 0.25);
+  box-shadow:
+    0 8px 18px -8px rgba(217, 163, 6, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.vandox-gold-btn:hover {
+  background: linear-gradient(180deg, #eab709 0%, #d59e04 100%);
+}
+
+.vandox-mic-btn {
+  background: radial-gradient(circle at 38% 24%, #358a7a 0%, #246a5e 68%, #194b42 100%);
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  box-shadow:
+    0 14px 28px -8px rgba(29, 84, 74, 0.45),
+    inset 0 2px 4px rgba(255, 255, 255, 0.35);
+}
+
+.vandox-mic-btn-active {
+  background: radial-gradient(circle at 38% 24%, #f43f5e 0%, #e11d48 70%, #be123c 100%);
+  border: 2px solid rgba(255, 228, 230, 0.85);
+  box-shadow:
+    0 0 26px rgba(244, 63, 94, 0.42),
+    0 12px 24px -8px rgba(190, 18, 60, 0.45),
+    inset 0 2px 4px rgba(255, 255, 255, 0.4);
+}
+
+.vandox-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.vandox-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.vandox-scroll::-webkit-scrollbar-thumb {
+  background: rgba(36, 106, 94, 0.22);
+  border-radius: 9999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-voice-bar {
+    animation: none;
+  }
+}

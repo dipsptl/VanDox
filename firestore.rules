@@ -1,0 +1,370 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny all paths unless explicitly granted below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidRoomCode(roomId) {
+      return roomId is string && roomId.size() == 10 && roomId.matches('^VDX-[A-Z0-9]{6}$');
+    }
+
+    function roomDoc(roomId) {
+      return get(/databases/$(database)/documents/rooms/$(roomId));
+    }
+
+    function memberDoc(roomId, uid) {
+      return get(/databases/$(database)/documents/rooms/$(roomId)/members/$(uid));
+    }
+
+    function hasMemberDoc(roomId, uid) {
+      return exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(uid));
+    }
+
+    function isRoomHost(roomId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/rooms/$(roomId)) &&
+        roomDoc(roomId).data.hostUid == request.auth.uid;
+    }
+
+    function isApprovedMember(roomId) {
+      return isSignedIn() &&
+        hasMemberDoc(roomId, request.auth.uid) &&
+        memberDoc(roomId, request.auth.uid).data.status == 'approved';
+    }
+
+    // --- Validation Blueprints ---
+    function isValidRoom(data) {
+      return data.keys().hasAll([
+          'code', 'name', 'hostUid', 'hostName', 'requireApproval',
+          'memberCount', 'dailyMessageCount', 'dailyMessageDate',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'code', 'name', 'hostUid', 'hostName', 'requireApproval',
+          'memberCount', 'dailyMessageCount', 'dailyMessageDate',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.code is string && data.code.size() == 10 && data.code.matches('^VDX-[A-Z0-9]{6}$') &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 64 &&
+        data.hostUid is string && data.hostUid.size() >= 1 && data.hostUid.size() <= 128 &&
+        data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 64 &&
+        data.requireApproval is bool &&
+        data.memberCount is int && data.memberCount >= 1 && data.memberCount <= 10 &&
+        data.dailyMessageCount is int && data.dailyMessageCount >= 0 && data.dailyMessageCount <= 50 &&
+        data.dailyMessageDate is string && data.dailyMessageDate.size() == 10 && data.dailyMessageDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMember(data) {
+      return data.keys().hasAll([
+          'uid', 'alias', 'location', 'language', 'role',
+          'status', 'avatarColor', 'joinedAt', 'lastSeen'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'alias', 'location', 'language', 'role',
+          'status', 'avatarColor', 'joinedAt', 'lastSeen'
+        ]) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.alias is string && data.alias.size() >= 1 && data.alias.size() <= 48 &&
+        data.location is string && data.location.size() <= 48 &&
+        data.language in ['en', 'gu', 'hi'] &&
+        data.role in ['host', 'member'] &&
+        data.status in ['approved', 'knocking', 'rejected'] &&
+        data.avatarColor is string && data.avatarColor.size() >= 1 && data.avatarColor.size() <= 24 &&
+        data.joinedAt is timestamp &&
+        data.lastSeen is timestamp;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll([
+          'id', 'senderUid', 'senderAlias', 'recipientUid', 'recipientAlias',
+          'audioBase64', 'audioMimeType', 'durationSec', 'transcript', 'summary',
+          'translation', 'translatedLang', 'kindnessStatus', 'kindnessNote',
+          'aiSource', 'createdAtMs', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'senderUid', 'senderAlias', 'recipientUid', 'recipientAlias',
+          'audioBase64', 'audioMimeType', 'durationSec', 'transcript', 'summary',
+          'translation', 'translatedLang', 'kindnessStatus', 'kindnessNote',
+          'aiSource', 'createdAtMs', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.senderUid is string && data.senderUid.size() >= 1 && data.senderUid.size() <= 128 &&
+        data.senderAlias is string && data.senderAlias.size() >= 1 && data.senderAlias.size() <= 48 &&
+        data.recipientUid is string && data.recipientUid.size() >= 1 && data.recipientUid.size() <= 128 &&
+        data.recipientAlias is string && data.recipientAlias.size() >= 1 && data.recipientAlias.size() <= 48 &&
+        data.audioBase64 is string && data.audioBase64.size() <= 650000 &&
+        data.audioMimeType is string && data.audioMimeType.size() <= 64 &&
+        data.durationSec is int && data.durationSec >= 0 && data.durationSec <= 30 &&
+        data.transcript is string && data.transcript.size() <= 1200 &&
+        data.summary is string && data.summary.size() <= 400 &&
+        data.translation is string && data.translation.size() <= 1200 &&
+        data.translatedLang in ['', 'en', 'gu', 'hi'] &&
+        data.kindnessStatus in ['safe', 'gentle_reminder', 'pending'] &&
+        data.kindnessNote is string && data.kindnessNote.size() <= 240 &&
+        data.aiSource in ['on_device', 'in_cloud', 'local_fallback'] &&
+        data.createdAtMs is int && data.createdAtMs > 0 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCall(data) {
+      return data.keys().hasAll([
+          'caller', 'callerUid', 'callee', 'calleeUid',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'caller', 'callerUid', 'callee', 'calleeUid',
+          'status', 'offer', 'answer', 'createdAt', 'updatedAt'
+        ]) &&
+        data.caller is string && data.caller.size() >= 1 && data.caller.size() <= 48 &&
+        data.callerUid is string && data.callerUid.size() >= 1 && data.callerUid.size() <= 128 &&
+        data.callee is string && data.callee.size() >= 1 && data.callee.size() <= 48 &&
+        data.calleeUid is string && data.calleeUid.size() >= 1 && data.calleeUid.size() <= 128 &&
+        data.status in ['ringing', 'connected', 'ended'] &&
+        (!('offer' in data) || (
+          data.offer is map &&
+          data.offer.keys().hasOnly(['type', 'sdp']) &&
+          data.offer.type is string && data.offer.type.size() <= 16 &&
+          data.offer.sdp is string && data.offer.sdp.size() <= 32768
+        )) &&
+        (!('answer' in data) || (
+          data.answer is map &&
+          data.answer.keys().hasOnly(['type', 'sdp']) &&
+          data.answer.type is string && data.answer.type.size() <= 16 &&
+          data.answer.sdp is string && data.answer.sdp.size() <= 32768
+        )) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidIceCandidate(data) {
+      return data.keys().hasAll(['candidate', 'senderUid']) &&
+        data.keys().hasOnly(['candidate', 'sdpMid', 'sdpMLineIndex', 'usernameFragment', 'senderUid']) &&
+        data.candidate is string && data.candidate.size() <= 1024 &&
+        (!('sdpMid' in data) || (data.sdpMid is string && data.sdpMid.size() <= 64)) &&
+        (!('sdpMLineIndex' in data) || (data.sdpMLineIndex is int && data.sdpMLineIndex >= 0 && data.sdpMLineIndex <= 32)) &&
+        (!('usernameFragment' in data) || (data.usernameFragment is string && data.usernameFragment.size() <= 128)) &&
+        data.senderUid is string && data.senderUid.size() >= 1 && data.senderUid.size() <= 128;
+    }
+
+    // --- Collection: /rooms/{roomId} ---
+    match /rooms/{roomId} {
+      // Exact-code lookup for collision check or joining; list restricted to own hosted rooms
+      allow get: if isSignedIn() && isValidRoomCode(roomId);
+      allow list: if isSignedIn() && existing().hostUid == request.auth.uid;
+
+      allow create: if isVerifiedEmail() &&
+        isValidRoomCode(roomId) &&
+        isValidRoom(incoming()) &&
+        incoming().code == roomId &&
+        incoming().hostUid == request.auth.uid &&
+        incoming().memberCount == 1 &&
+        incoming().dailyMessageCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isValidRoomCode(roomId) &&
+        isValidRoom(incoming()) &&
+        incoming().code == existing().code &&
+        incoming().hostUid == existing().hostUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action 1: Host updates room settings or member count
+          (existing().hostUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'requireApproval', 'memberCount', 'dailyMessageCount', 'dailyMessageDate', 'updatedAt'
+            ])) ||
+          // Action 2: New guest increments memberCount by 1 (up to 10)
+          (!hasMemberDoc(roomId, request.auth.uid) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberCount', 'updatedAt']) &&
+            incoming().memberCount == existing().memberCount + 1 &&
+            incoming().memberCount <= 10) ||
+          // Action 3: Approved member updates daily message counter (up to 50)
+          (isApprovedMember(roomId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['dailyMessageCount', 'dailyMessageDate', 'updatedAt']) &&
+            incoming().dailyMessageCount <= 50)
+        );
+
+      allow delete: if isVerifiedEmail() &&
+        isValidRoomCode(roomId) &&
+        existing().hostUid == request.auth.uid;
+
+      // --- Subcollection: /rooms/{roomId}/members/{memberId} ---
+      match /members/{memberId} {
+        allow get: if isSignedIn() &&
+          isValidRoomCode(roomId) &&
+          isValidId(memberId) && (
+            memberId == request.auth.uid ||
+            isApprovedMember(roomId) ||
+            isRoomHost(roomId)
+          );
+
+        allow list: if isSignedIn() && (
+          existing().uid == request.auth.uid ||
+          existing().status == 'approved' ||
+          existing().status == 'knocking'
+        ) && (isApprovedMember(roomId) || isRoomHost(roomId));
+
+        allow create: if isSignedIn() &&
+          isValidRoomCode(roomId) &&
+          isValidId(memberId) &&
+          memberId == request.auth.uid &&
+          isValidMember(incoming()) &&
+          incoming().uid == request.auth.uid &&
+          incoming().joinedAt == request.time &&
+          incoming().lastSeen == request.time &&
+          exists(/databases/$(database)/documents/rooms/$(roomId)) &&
+          roomDoc(roomId).data.memberCount <= 10 && (
+            // Host joining own created room
+            (roomDoc(roomId).data.hostUid == request.auth.uid &&
+              incoming().role == 'host' &&
+              incoming().status == 'approved') ||
+            // Guest joining room (knocking if requireApproval is true)
+            (incoming().role == 'member' &&
+              ((roomDoc(roomId).data.requireApproval == true && incoming().status == 'knocking') ||
+               (roomDoc(roomId).data.requireApproval == false && incoming().status == 'approved')))
+          );
+
+        allow update: if isSignedIn() &&
+          isValidRoomCode(roomId) &&
+          isValidId(memberId) &&
+          isValidMember(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().joinedAt == existing().joinedAt &&
+          incoming().lastSeen == request.time && (
+            // Action 1: Host approves or rejects knocking member
+            (isRoomHost(roomId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'lastSeen'])) ||
+            // Action 2: Member updates own display alias, location, language, or presence
+            (memberId == request.auth.uid &&
+              incoming().role == existing().role &&
+              incoming().status == existing().status &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['alias', 'location', 'language', 'avatarColor', 'lastSeen']))
+          );
+
+        allow delete: if isSignedIn() &&
+          isValidRoomCode(roomId) &&
+          isValidId(memberId) && (
+            memberId == request.auth.uid ||
+            isRoomHost(roomId)
+          );
+      }
+
+      // --- Subcollection: /rooms/{roomId}/messages/{messageId} ---
+      match /messages/{messageId} {
+        allow get: if isSignedIn() &&
+          isValidRoomCode(roomId) &&
+          isValidId(messageId) &&
+          isApprovedMember(roomId);
+
+        allow list: if isSignedIn() &&
+          isApprovedMember(roomId);
+
+        allow create: if isSignedIn() &&
+          isValidRoomCode(roomId) &&
+          isValidId(messageId) &&
+          isValidMessage(incoming()) &&
+          incoming().id == messageId &&
+          incoming().senderUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          isApprovedMember(roomId) &&
+          roomDoc(roomId).data.dailyMessageCount <= 50;
+
+        allow update: if isSignedIn() &&
+          isValidRoomCode(roomId) &&
+          isValidId(messageId) &&
+          isValidMessage(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().senderUid == existing().senderUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().createdAtMs == existing().createdAtMs &&
+          isApprovedMember(roomId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['translation', 'translatedLang']);
+
+        allow delete: if isSignedIn() &&
+          isValidRoomCode(roomId) &&
+          isValidId(messageId) &&
+          isApprovedMember(roomId) && (
+            existing().senderUid == request.auth.uid ||
+            isRoomHost(roomId) ||
+            existing().createdAt < request.time - duration.value(24, 'h')
+          );
+      }
+
+      // --- Subcollection: /rooms/{roomId}/calls/{callId} ---
+      match /calls/{callId} {
+        allow get: if isSignedIn() &&
+          isValidRoomCode(roomId) &&
+          isValidId(callId) &&
+          isApprovedMember(roomId);
+
+        allow list: if isSignedIn() &&
+          isApprovedMember(roomId);
+
+        allow create: if isSignedIn() &&
+          isValidRoomCode(roomId) &&
+          isValidId(callId) &&
+          isValidCall(incoming()) &&
+          incoming().callerUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isApprovedMember(roomId);
+
+        allow update: if isSignedIn() &&
+          isValidRoomCode(roomId) &&
+          isValidId(callId) &&
+          existing().status != 'ended' &&
+          isValidCall(incoming()) &&
+          incoming().callerUid == existing().callerUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          isApprovedMember(roomId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'offer', 'answer', 'updatedAt', 'callee', 'calleeUid']);
+
+        allow delete: if isSignedIn() &&
+          isValidRoomCode(roomId) &&
+          isValidId(callId) &&
+          isApprovedMember(roomId);
+
+        match /callerCandidates/{candidateId} {
+          allow get: if isSignedIn() && isValidRoomCode(roomId) && isValidId(callId) && isValidId(candidateId) && isApprovedMember(roomId);
+          allow list: if isSignedIn() && isApprovedMember(roomId);
+          allow create: if isSignedIn() && isValidRoomCode(roomId) && isValidId(callId) && isValidId(candidateId) && isValidIceCandidate(incoming()) && incoming().senderUid == request.auth.uid && isApprovedMember(roomId);
+          allow delete: if isSignedIn() && isValidRoomCode(roomId) && isValidId(callId) && isValidId(candidateId) && isApprovedMember(roomId);
+        }
+
+        match /calleeCandidates/{candidateId} {
+          allow get: if isSignedIn() && isValidRoomCode(roomId) && isValidId(callId) && isValidId(candidateId) && isApprovedMember(roomId);
+          allow list: if isSignedIn() && isApprovedMember(roomId);
+          allow create: if isSignedIn() && isValidRoomCode(roomId) && isValidId(callId) && isValidId(candidateId) && isValidIceCandidate(incoming()) && incoming().senderUid == request.auth.uid && isApprovedMember(roomId);
+          allow delete: if isSignedIn() && isValidRoomCode(roomId) && isValidId(callId) && isValidId(candidateId) && isApprovedMember(roomId);
+        }
+      }
+    }
+  }
+}

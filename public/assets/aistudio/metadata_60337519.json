@@ -1,0 +1,6 @@
+{
+  "name": "VanDox WiFi Messenger",
+  "description": "Global Private & SIM-Free WiFi Voice Bridge powered by Hybrid AI (Gemini Nano on-device & Gemini Cloud) and peer-to-peer WebRTC audio.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

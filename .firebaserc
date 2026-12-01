@@ -1,0 +1,15 @@
+{
+  "projects": {
+    "default": "gen-lang-client-0267432868"
+  },
+  "targets": {
+    "gen-lang-client-0267432868": {
+      "hosting": {
+        "vandox": [
+          "vandox-ai"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

@@ -1,0 +1,354 @@
+{
+  "entities": {
+    "BridgeRoom": {
+      "title": "BridgeRoom",
+      "description": "An isolated private Wi-Fi voice bridge room identified by a unique VDX-XXXXXX code.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Unique 6-character alphanumeric room code prefixed with VDX-.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^VDX-[A-Z0-9]{6}$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Human-friendly name for the family or circle voice bridge.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "hostUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the room creator.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "hostName": {
+          "type": "string",
+          "description": "Display name of the room creator.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "requireApproval": {
+          "type": "boolean",
+          "description": "When true, new guests wait in knocking status until approved by the host."
+        },
+        "memberCount": {
+          "type": "integer",
+          "description": "Current number of members in the room, capped at 10."
+        },
+        "dailyMessageCount": {
+          "type": "integer",
+          "description": "Number of voice/text notes sent today, capped at 50."
+        },
+        "dailyMessageDate": {
+          "type": "string",
+          "description": "UTC date string YYYY-MM-DD for daily quota tracking.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-update timestamp."
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "hostUid",
+        "hostName",
+        "requireApproval",
+        "memberCount",
+        "dailyMessageCount",
+        "dailyMessageDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoomMember": {
+      "title": "RoomMember",
+      "description": "A participant connected to a VanDox voice bridge room.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the participant.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "alias": {
+          "type": "string",
+          "description": "Device or member display alias.",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "location": {
+          "type": "string",
+          "description": "Optional city or region label.",
+          "maxLength": 48
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "gu", "hi"],
+          "description": "Preferred language code for translation and TTS."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["host", "member"],
+          "description": "Role within the bridge room."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["approved", "knocking", "rejected"],
+          "description": "Approval state for room access."
+        },
+        "avatarColor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "description": "Tailwind color token for the member avatar."
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server join timestamp."
+        },
+        "lastSeen": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server presence timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "alias",
+        "location",
+        "language",
+        "role",
+        "status",
+        "avatarColor",
+        "joinedAt",
+        "lastSeen"
+      ]
+    },
+    "VoiceMessage": {
+      "title": "VoiceMessage",
+      "description": "An ephemeral voice or text note that auto-deletes after 24 hours.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "senderAlias": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "recipientUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "recipientAlias": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "audioBase64": {
+          "type": "string",
+          "maxLength": 650000,
+          "description": "Base64-encoded audio capped at 30 seconds."
+        },
+        "audioMimeType": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "durationSec": {
+          "type": "integer",
+          "description": "Recording duration in seconds (0-30)."
+        },
+        "transcript": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "translation": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "translatedLang": {
+          "type": "string",
+          "enum": ["", "en", "gu", "hi"]
+        },
+        "kindnessStatus": {
+          "type": "string",
+          "enum": ["safe", "gentle_reminder", "pending"]
+        },
+        "kindnessNote": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "aiSource": {
+          "type": "string",
+          "enum": ["on_device", "in_cloud", "local_fallback"]
+        },
+        "createdAtMs": {
+          "type": "integer",
+          "description": "Epoch milliseconds for 24-hour auto-deletion."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "senderUid",
+        "senderAlias",
+        "recipientUid",
+        "recipientAlias",
+        "audioBase64",
+        "audioMimeType",
+        "durationSec",
+        "transcript",
+        "summary",
+        "translation",
+        "translatedLang",
+        "kindnessStatus",
+        "kindnessNote",
+        "aiSource",
+        "createdAtMs",
+        "createdAt"
+      ]
+    },
+    "WebRTCCall": {
+      "title": "WebRTCCall",
+      "description": "Peer-to-peer WebRTC signaling state for Wi-Fi audio calls.",
+      "type": "object",
+      "properties": {
+        "caller": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "callerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "callee": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "calleeUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ringing", "connected", "ended"]
+        },
+        "offer": {
+          "type": "object",
+          "description": "SDP offer payload"
+        },
+        "answer": {
+          "type": "object",
+          "description": "SDP answer payload"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "caller",
+        "callerUid",
+        "callee",
+        "calleeUid",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "IceCandidate": {
+      "title": "IceCandidate",
+      "description": "WebRTC ICE candidate for peer-to-peer traversal.",
+      "type": "object",
+      "properties": {
+        "candidate": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "sdpMid": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "sdpMLineIndex": {
+          "type": "integer"
+        },
+        "usernameFragment": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": ["candidate", "senderUid"]
+    }
+  },
+  "firestore": {
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/BridgeRoom" },
+      "description": "Top-level private voice bridge rooms indexed by VDX-XXXXXX."
+    },
+    "/rooms/{roomId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/RoomMember" },
+      "description": "Approved and knocking members inside a bridge room."
+    },
+    "/rooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/VoiceMessage" },
+      "description": "Ephemeral voice and text notes auto-deleted after 24 hours."
+    },
+    "/rooms/{roomId}/calls/{callId}": {
+      "schema": { "$ref": "#/entities/WebRTCCall" },
+      "description": "Active WebRTC audio call signaling state and SDP exchange."
+    },
+    "/rooms/{roomId}/calls/{callId}/callerCandidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/IceCandidate" },
+      "description": "Caller ICE candidates for WebRTC connection."
+    },
+    "/rooms/{roomId}/calls/{callId}/calleeCandidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/IceCandidate" },
+      "description": "Callee ICE candidates for WebRTC connection."
+    }
+  }
+}
